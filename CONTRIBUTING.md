@@ -1,5 +1,7 @@
 # Contributing
 
+> **This repository is archived.** It no longer accepts issues, pull requests or security reports, and no fixes will be released. You are welcome to fork it; see [ARCHIVE.md](ARCHIVE.md).
+
 Thanks for helping. The most useful contributions right now:
 
 - **Test reports from real wheels.** Use the "PS5 test report" issue template, whether the

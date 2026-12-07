@@ -3,6 +3,10 @@
 All builds so far are local, ad-hoc signed builds. None has been notarized or
 published as a release. Build numbers are in parentheses.
 
+## 2026-12-07
+
+- Archived. The repository is no longer maintained; see ARCHIVE.md.
+
 ## Unreleased
 
 - Document the project scope, legal basis and deployment boundary in

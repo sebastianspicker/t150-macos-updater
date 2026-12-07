@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![macOS 14+ on Apple Silicon](https://img.shields.io/badge/macOS-14%2B%20%C2%B7%20Apple%20Silicon-lightgrey.svg)
 
+> **Archived proof of concept.** This repository is no longer maintained and is provided "as is", without warranty or support. It shows that the Thrustmaster T150 firmware can be updated natively on macOS with open-source software, instead of needing the Windows-only vendor tool, and includes a build that fixes the ACC stutter on PS5. **Alternatives:** [Thrustmaster T150 support page](https://support.thrustmaster.com/en/product/t150ffb-en/), [Thrustmaster firmware update guide](https://support.thrustmaster.com/en/kb/1826-en/). See [Alternatives](#alternatives).
+
 A native Mac app that updates the firmware of a Thrustmaster T150 racing wheel
 over USB. You download the official Thrustmaster installer yourself. The app
 reads the firmware out of it without running it, so you don't need Windows, Wine,
@@ -30,12 +32,16 @@ AI assistants working in this repository are in [CLAUDE.md](CLAUDE.md).
 <details>
 <summary>Status and limitations</summary>
 
-This is an independent experimental firmware updater. Developed
-independently alongside my main professional work. It remains a starting
-point to inspect and validate, rather than a ready-to-use, vendor-supported
-product. Support is restricted to the documented T150 bootloader, installer
-and firmware; the reported PS5 stutter improvement comes from one tester,
-rather than broad hardware qualification.
+**Project status: archived proof of concept.** This repository shows that the
+Thrustmaster T150 firmware can be updated natively on macOS with open-source
+software, instead of needing the Windows-only vendor tool, and includes a build that
+fixes the ACC stutter on PS5. It is no longer maintained and is provided "as is",
+without warranty or support. Support is restricted to the documented T150 bootloader,
+installer and firmware; the reported PS5 stutter improvement comes from one tester,
+rather than broad hardware qualification (the "sibling mimic + T300 features"
+build). The newer V35 fixes profile is a separate build: it is activated but not
+flashed, and its emulator test is still pending, so it is not hardware-verified. Review and test before reuse; responsibility for any
+adaptation and use lies with you.
 
 **Disclaimer.** This project is not endorsed or supported by Thrustmaster.
 Firmware changes can leave a wheel unusable and may affect warranty
@@ -198,17 +204,24 @@ and the session files fit together, with diagrams, is in
 
 ## Contributing
 
-Reports from real wheels help most: open a
-[PS5 test report](https://github.com/sebastianspicker/t150-macos-updater/issues/new?template=ps5_report.yml)
-whether the fix worked for you or not. For bugs, use the bug report template and
-attach the logs, never the `.bin` backups. Code and doc changes are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md) and the [project scope](docs/SCOPE.md). Security
-problems go through [SECURITY.md](SECURITY.md).
+This repository is archived and no longer accepts issues or pull requests; see
+[ARCHIVE.md](ARCHIVE.md). The [project scope](docs/SCOPE.md) and
+[CONTRIBUTING.md](CONTRIBUTING.md) describe how it was maintained. Security
+problems are covered in [SECURITY.md](SECURITY.md).
 
 General build CI runs automatically only for Dependabot-authored pull requests
 and can be dispatched manually. The separate CodeQL workflow scans Swift and
 native C on its own security triggers. These workflows do not publish releases
 or update a wheel.
+
+## Alternatives
+
+These are the official routes for the T150. They need Windows.
+
+| Project | What it is | Type | Link |
+|---------|------------|------|------|
+| Thrustmaster T150 support page | Official drivers and firmware for the T150 (Windows) | official | [Thrustmaster](https://support.thrustmaster.com/en/product/t150ffb-en/) |
+| Thrustmaster firmware update guide | Official Windows firmware updater procedure | official | [Thrustmaster](https://support.thrustmaster.com/en/kb/1826-en/) |
 
 ## Thanks
 
