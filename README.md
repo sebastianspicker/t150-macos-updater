@@ -198,17 +198,17 @@ and the session files fit together, with diagrams, is in
 
 ## Contributing
 
-General build CI runs automatically only for Dependabot-authored pull requests
-and can be dispatched manually. The separate CodeQL workflow scans Swift and
-native C on its own security triggers. These workflows do not publish releases
-or update a wheel.
-
 Reports from real wheels help most: open a
 [PS5 test report](https://github.com/sebastianspicker/t150-macos-updater/issues/new?template=ps5_report.yml)
 whether the fix worked for you or not. For bugs, use the bug report template and
 attach the logs, never the `.bin` backups. Code and doc changes are welcome; see
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [project scope](docs/SCOPE.md). Security
 problems go through [SECURITY.md](SECURITY.md).
+
+General build CI runs automatically only for Dependabot-authored pull requests
+and can be dispatched manually. The separate CodeQL workflow scans Swift and
+native C on its own security triggers. These workflows do not publish releases
+or update a wheel.
 
 ## Thanks
 
