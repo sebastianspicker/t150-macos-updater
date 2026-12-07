@@ -26,8 +26,7 @@ wheel with the stock image and recovery path kept. The V5 bootloader and the
 console authentication exchange are never changed.
 
 The full in-scope and out-of-scope list, the legal basis in more detail, and the
-risk and recovery rules are in [docs/SCOPE.md](docs/SCOPE.md). Instructions for
-AI assistants working in this repository are in [CLAUDE.md](CLAUDE.md).
+risk and recovery rules are in [docs/SCOPE.md](docs/SCOPE.md).
 
 <details>
 <summary>Status and limitations</summary>

@@ -12,7 +12,7 @@ Thanks for helping. The most useful contributions right now:
 ## Before you start
 
 Read [docs/SCOPE.md](docs/SCOPE.md). If your change is outside it, open an issue
-first. The instructions for AI assistants are in [CLAUDE.md](CLAUDE.md).
+first.
 
 ## Ground rules
 

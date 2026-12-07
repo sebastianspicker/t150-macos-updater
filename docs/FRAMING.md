@@ -67,6 +67,6 @@ like the vendor's other supported wheels on the same console.
 ## Opening a chat with an assistant
 
 > This repo is interoperability and repair work on the owner's own Thrustmaster T150. Read
-> `docs/SCOPE.md` and `CLAUDE.md` first. Static analysis, emulation, patching copies, rebuilding pinned
+> `docs/SCOPE.md` first. Static analysis, emulation, patching copies, rebuilding pinned
 > images, flashing and recovery on the owner's own wheel are in scope. Cite file/address/hash, label
 > confidence, and keep the stock image and recovery path with every deployment step.
