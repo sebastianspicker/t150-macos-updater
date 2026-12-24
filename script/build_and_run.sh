@@ -13,7 +13,7 @@ case "$MODE" in
     --verify)
         /usr/bin/open -n "$APP"
         sleep 2
-        /usr/bin/lsappinfo find bundleID=org.t150updater.app | grep -q ASN:
+        [[ "$(/usr/bin/lsappinfo find bundleID=org.t150updater.app)" == *ASN:* ]] || { echo 'The app did not register with Launch Services.' >&2; exit 1; }
         echo 'App registered with Launch Services; no firmware operation requested.' ;;
     run) /usr/bin/open -n "$APP" ;;
 esac

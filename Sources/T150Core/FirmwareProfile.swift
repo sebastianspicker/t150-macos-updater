@@ -17,6 +17,8 @@ public struct FirmwareTarget: Equatable, Sendable, Identifiable {
     public let name: String
     /// One line shown under the name in the build picker.
     public let tagline: String
+    /// Where this exact build has run so far. Always visible, never softened.
+    public let tested: String
     public let role: Role
     public var id: String { identifier }
     public var isOfficial: Bool { role == .official }
@@ -67,9 +69,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "37a481796e85d05cf75bafc56bea73fb647b0cfc63270dbb3761d699ee6c5056",
             requiresDoubleOptIn: false,
-            summary: "The unmodified Thrustmaster firmware from the selected installer.",
+            summary: "Thrustmaster's firmware V35 from the installer you chose, byte for byte.",
             name: "Official V35",
-            tagline: "Thrustmaster's firmware, unchanged.",
+            tagline: "Thrustmaster's own firmware, unchanged.",
+            tested: "Installed on a real wheel with this updater's engine.",
             role: .official
         ), FirmwareTarget(
             identifier: "t150-v35-fixes-boot5",
@@ -77,9 +80,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "7822b9095ee0ebdf466d7a8cbc4bf1fb332521fac89cefd87a63963e8ac03f34",
             requiresDoubleOptIn: false,
-            summary: "Official V35 with a small set of reviewed byte fixes, built on this Mac from your official image. It stops the settings log from overflowing (D1), restarts the wheel after a power dip instead of hanging (D5), and adds bounds checks to USB control and force-feedback commands (D3, D4, D7, D8). Not an official Thrustmaster release.",
+            summary: "Official V35 with six defects repaired. The settings memory no longer overflows, which can lock up the wheel after many setting changes. The wheel restarts after a short power dip instead of hanging. Four checks stop malformed USB and force-feedback commands. It is not meant to change anything on a PlayStation.",
             name: "V35 + fixes",
-            tagline: "Official V35 with six firmware defects fixed.",
+            tagline: "Official V35 with six defects repaired.",
+            tested: "Tested in an emulator only. The same repairs are part of the PS5 stutter fix, which has run on a real wheel.",
             role: .modified
         ), FirmwareTarget(
             identifier: "t150-v35-full-boot5",
@@ -87,9 +91,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "a4444a06ce5a7dcd5e2afaeab76015b588ee55548613ccb17fc8f3148c29509b",
             requiresDoubleOptIn: true,
-            summary: "Everything in V35 + fixes, plus a first attempt at the Assetto Corsa Competizione stutter on PS5: a DualShock-style frame counter and timestamp in the PlayStation input report, no reports caused by pedal noise, queued force-feedback commands, live GET_REPORT data, a stale USB transfer skipped before reuse, and no EEPROM rewrite for an unchanged range setting. In an earlier test it did not change the stutter; for that, choose PS5 stutter fix. You can return to the official or the fixes firmware with this app at any time.",
+            summary: "The first attempt at the stutter. It contains V35 + fixes, adds a frame counter and a timestamp to what the wheel sends a PlayStation, ignores pedal noise, and queues force-feedback commands.",
             name: "PS5 stutter patch (first attempt)",
-            tagline: "Changed the input report. Did not fix the stutter.",
+            tagline: "The first attempt at the stutter. It did not help.",
+            tested: "Tried with a PS5 on one real wheel: the stutter stayed the same.",
             role: .extra
         ), FirmwareTarget(
             identifier: "t150-v35-sibrec-boot5",
@@ -97,9 +102,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "6874dd15c981581325396fe6e595fe46ed73c79b1ae1b9a19f3a7685ff60f9a9",
             requiresDoubleOptIn: true,
-            summary: "A test build for the Assetto Corsa Competizione stutter on PS5. It keeps the fixes of the PS5 stutter patch but drops its DualShock counter, timestamp and pedal filter, sends console vendor replies as 64-byte packets like the T300 and T248, and records what the console sends. Flipping the PS/PC switch saves the record. Tested in an emulator, not yet on a console. You can return to the official or any other build with this app at any time.",
+            summary: "Half of the PS5 stutter fix: the wheel answers the console with 64-byte packets like Thrustmaster's T300 and T248, but does not answer the T300's feature reports. A recorder counts what the console asks.",
             name: "Sibling mimic",
-            tagline: "64-byte console replies only. Not tried on a console.",
+            tagline: "Only the first half of the PS5 stutter fix.",
+            tested: "Tested in an emulator only.",
             role: .extra
         ), FirmwareTarget(
             identifier: "t150-v35-sibrec-feat-boot5",
@@ -107,9 +113,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "e921b91ee581809c2e138be7706864df608efd69e463f1ccde1db206766f6886",
             requiresDoubleOptIn: true,
-            summary: "The build to choose for the Assetto Corsa Competizione stutter on PS5. On a tester's T150 it removed the stutter over several races, with the wheel fully working in the game. It is the Sibling mimic build, and it also answers feature reports 0x03, 0x4a and 0x49 like a T300 in PlayStation mode. The recorder only logs what the console sends. This is one owner's result, not a controlled measurement. You can return to the official or any other build with this app at any time.",
+            summary: "For stutter in Assetto Corsa Competizione on the PS5. In PlayStation mode the wheel answers the console's questions the way Thrustmaster's T300 does: 64-byte replies, and feature reports 0x03, 0x4a and 0x49. It also contains the six repairs of V35 + fixes, and a recorder that counts what the console asks.",
             name: "PS5 stutter fix",
-            tagline: "Removed the Assetto Corsa Competizione stutter on PS5 on a tester\u{2019}s T150.",
+            tagline: "For stutter in Assetto Corsa Competizione on the PS5.",
+            tested: "One tester drove several races on a PS5 without stutter. That is one wheel, and nothing was measured.",
             role: .recommendedFix
         ), FirmwareTarget(
             identifier: "t150-v35-sibrec-raw-boot5",
@@ -117,9 +124,10 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "1e2de4a320788b58ade80b68a3c9c1c32582588343f13df52bd06d61d733128a",
             requiresDoubleOptIn: true,
-            summary: "The sibling mimic build plus one more T300 behaviour: after the console sends the vendor command RAW, the wheel sends an input report every 8 ms even when nothing changes, and NORM restores the normal 250 ms keepalive. Only useful if a recorder record shows that the console sends RAW. Tested in an emulator, not yet on a console. You can return to the official or any other build with this app at any time.",
+            summary: "The Sibling mimic build plus one more T300 behaviour: after the console sends the command RAW, the wheel reports every 8 ms even when nothing moves. Only useful if a record shows that the console sends RAW.",
             name: "Sibling mimic + RAW keepalive",
-            tagline: "Adds the T300's 8 ms keepalive. Not tried on a console.",
+            tagline: "Sibling mimic plus the T300's 8 ms reports.",
+            tested: "Tested in an emulator only.",
             role: .extra
         ), FirmwareTarget(
             identifier: "t150-v35-sibrec-feat-raw-boot5",
@@ -127,19 +135,27 @@ public struct FirmwareProfile: Equatable, Sendable {
             version: 35,
             targetSHA256: "e934f1e6ce741eab4a0e0e0ed24392348310e70732b251a5fb079ae081932005",
             requiresDoubleOptIn: true,
-            summary: "The sibling mimic + T300 features build plus the T300's RAW keepalive: an input report every 8 ms after the console sends RAW, back to normal after NORM. Only useful if a recorder record shows that the console sends RAW. Tested in an emulator, not yet on a console. You can return to the official or any other build with this app at any time.",
+            summary: "The PS5 stutter fix plus the T300's RAW behaviour: after the console sends the command RAW, the wheel reports every 8 ms even when nothing moves. Only useful if a record shows that the console sends RAW.",
             name: "PS5 stutter fix + RAW keepalive",
-            tagline: "The PS5 fix plus the T300's 8 ms keepalive. Not tried on a console.",
+            tagline: "The PS5 stutter fix plus the T300's 8 ms reports.",
+            tested: "Tested in an emulator only.",
             role: .extra
         )]
     )]
 
     public static let supportURL = URL(string: "https://support.thrustmaster.com/en/product/t150ffb-en/")!
+    /// The one accepted file on Thrustmaster's own server, so that it stays reachable when the
+    /// support page moves on to a newer installer. The pinned hash still decides.
+    public static let installerURL = URL(string: "https://ts.thrustmaster.com/download/pub/webupdate/T500RS/2026_TTRS_2.exe")!
     public static let recoveryURL = URL(string: "https://ts.thrustmaster.com/download/accessories/Manuals/T150/T150_Bootloader_Method.pdf")!
 
-    public static func identify(_ data: Data) throws -> FirmwareProfile {
+    /// Only size and hash decide. The name just picks the more helpful message for a refused file.
+    public static func identify(_ data: Data, name: String = "") throws -> FirmwareProfile {
         let digest = sha256(data)
         guard let profile = reviewed.first(where: { $0.installerSize == data.count && $0.installerSHA256 == digest }) else {
+            if let expected = reviewed.first(where: { $0.installerName == name }) {
+                throw UpdaterError.damagedInstaller(name: name, size: data.count, expectedSize: expected.installerSize)
+            }
             throw UpdaterError.unsupportedInstaller
         }
         return profile
@@ -152,6 +168,7 @@ public func sha256(_ data: Data) -> String {
 
 public enum UpdaterError: LocalizedError {
     case unsupportedInstaller
+    case damagedInstaller(name: String, size: Int, expectedSize: Int)
     case invalid(String)
     case missingTool(String)
     case process(String)
@@ -159,9 +176,14 @@ public enum UpdaterError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unsupportedInstaller:
-            return "This installer has not been reviewed for this app version. No wheel commands were sent. Download the official package listed in Help, or use a newer app release that explicitly supports your installer. Renaming the file will not make it compatible."
+            return "This version of the app only knows \(FirmwareProfile.reviewed.map(\.installerName).joined(separator: ", ")). Any other installer is refused, also a newer one and also a renamed one. The wheel has not been touched."
+        case .damagedInstaller(let name, let size, let expectedSize):
+            let format = { (bytes: Int) in ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file) }
+            return size == expectedSize
+                ? "This copy of \(name) was changed. Download it again from Thrustmaster. The wheel has not been touched."
+                : "This copy of \(name) is not complete (\(format(size)) of \(format(expectedSize))). Download it again from Thrustmaster. The wheel has not been touched."
         case .invalid(let text), .process(let text): return text
-        case .missingTool(let name): return "The app is missing its bundled \(name) tool. Rebuild or reinstall the complete app bundle."
+        case .missingTool(let name): return "The app is incomplete: its tool \(name) is missing. Install or build the app again."
         }
     }
 }

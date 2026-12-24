@@ -25,7 +25,7 @@ What runs where, and how the parts talk to each other.
 flowchart LR
   user((User))
   subgraph app [T150Updater process]
-    ui[ContentView]
+    ui[Screens]
     model[UpdateModel]
     importer[InstallerImporter]
     client[EngineClient]
@@ -57,6 +57,10 @@ the decoded firmware hash, the bootloader, the target profile and the backups.
 The app does not trust its own checks to protect the wheel; the engine does
 not trust the app.
 
+`UpdateModel` reaches the importer, the engine, the power state and the support folder
+only through `UpdateServices`. Tests replace those four and drive the complete flow
+without a wheel, a process or an installer.
+
 The two sides only share files. `EngineClient` passes paths on the command line,
 the engine writes a fresh `*-result.json` into the session folder, and the app
 decodes it into `EngineResult`. Tool output goes to a private log file, not a
@@ -65,7 +69,8 @@ pipe ([ChildProcess.swift](../Sources/T150Core/ChildProcess.swift)).
 Where in the code:
 
 - [Sources/T150Updater/App/T150UpdaterApp.swift](../Sources/T150Updater/App/T150UpdaterApp.swift): app entry, refuses to quit or close while busy
-- [Sources/T150Updater/Services/UpdateModel.swift](../Sources/T150Updater/Services/UpdateModel.swift): stage logic and every engine call
+- [Sources/T150Updater/Services/UpdateModel.swift](../Sources/T150Updater/Services/UpdateModel.swift): the flow, every gate and every engine call
+- [Sources/T150Core/WheelCheck.swift](../Sources/T150Core/WheelCheck.swift): what a `status` answer means for the next step
 - [Sources/T150Updater/Services/EngineClient.swift](../Sources/T150Updater/Services/EngineClient.swift): finds bundled tools, runs the engine, checks the result
 - [Native/t150_engine.c](../Native/t150_engine.c): command line, locks, the four operations
 
@@ -78,7 +83,10 @@ Where in the code:
 | `t150-engine` | short child process, never killed by the app | `EngineClient` | argv, result JSON, IOKit USB |
 
 The engine takes a per user lock at `/private/tmp/t150-native-engine-<uid>.lock`,
-so only one engine operation can run at a time. During `prepare`, `apply` and
+so only one engine operation can run at a time. During a write and
+during every complete read, the file also names the USB session of the wheel. If that step breaks
+off, the note stays, and the engine refuses to go on (`reconnect_required`) until the wheel
+was reconnected: leftovers in the bootloader could disturb the next write. During `prepare`, `apply` and
 `finish` it also holds a macOS sleep assertion, and `apply` refuses to start
 without AC power. The app launches tools only from
 `T150 Firmware Updater.app/Contents/Resources/Tools` by absolute path, with a
@@ -105,8 +113,8 @@ Where in the code:
 
 ## Importing the installer
 
-What happens when you click "Choose Thrustmaster Installer". No USB request is
-sent until the last step.
+What happens when you click **Choose Installer…**. No USB request is sent until the
+build was chosen as well.
 
 ```mermaid
 sequenceDiagram
@@ -125,9 +133,10 @@ sequenceDiagram
   imp->>imp: FirmwareDecoder.decode
   imp->>disk: imported-decoded.tmf, import-receipt.json
   imp-->>model: ImportedFirmware
+  U->>model: Choose the build
   model->>eng: status
   eng-->>model: device pid, version
-  model-->>U: next stage (recovery or backup)
+  model-->>U: recovery mode or backups
 ```
 
 Step 3 is the gate: `FirmwareProfile.identify` accepts only the installer whose
@@ -138,19 +147,20 @@ decoder (step 6) checks the wrapped TMF and the driver against their pinned
 hashes, decodes the TMF into the plain image, and requires the pinned decoded
 hash. The temporary
 `Import` folder with the cabinets and vendor files is deleted; only the decoded
-image and a receipt stay (step 7). Step 9 reads the wheel's mode and version,
-which decides whether the user is asked to enter recovery mode.
+image and a receipt stay (step 7). After the build was chosen (step 9), step 10 reads the
+wheel's mode and version, and `WheelCheck` decides what the user is asked to do next. A file
+that is refused in step 3 leaves no session folder behind.
 
 Where in the code:
 
 - [Sources/T150Core/InstallerImporter.swift](../Sources/T150Core/InstallerImporter.swift): `inspect`
 - [Sources/T150Core/FirmwareProfile.swift](../Sources/T150Core/FirmwareProfile.swift): pinned hashes, `FirmwareTarget` catalog, `identify`
 - [Sources/T150Core/FirmwareDecoder.swift](../Sources/T150Core/FirmwareDecoder.swift): `decode`
-- `UpdateModel.chooseInstaller` and `UpdateModel.readStatus`
+- `UpdateModel.importInstaller`, `UpdateModel.confirmBuild` and `UpdateModel.checkWheel`
 
 ## Updating the wheel
 
-What happens from "Save backups" to "Finished". Each engine call is a new
+What happens from **Save Backups** to the result. Each engine call is a new
 process working in the same `Update-<uuid>` folder.
 
 ```mermaid
@@ -161,12 +171,12 @@ sequenceDiagram
   participant eng as t150-engine
   participant disk as Update folder
   participant wheel as T150 bootloader
-  U->>model: Save backups
+  U->>model: Save Backups
   model->>eng: prepare --firmware --profile
   eng->>wheel: read full flash twice
   eng->>disk: backup-a, backup-b, target, manifest
   eng-->>model: plan (pages to write)
-  U->>model: Confirm update
+  U->>model: Install, then confirm
   model->>eng: apply --confirm-program
   eng->>wheel: fresh read, must equal backups
   eng->>disk: apply-started
@@ -198,32 +208,55 @@ the wheel to come back in normal mode with the target version.
 
 The app checks every result: the result must name the same operation and the
 selected profile, and `finish` must report product `0xb677` and the target
-version.
+version. "Verified" for any other profile counts as unproven.
+
+While `apply` runs, the app reads its log to show the phase: comparing, writing area
+n of m, checking. It never shows a percentage, because the engine reports none.
+
+Going back from the review to choose another build discards the prepared attempt.
+The folder stays on disk, but the update needs new acknowledgements, a new checklist
+and new backups, and it refuses backups that were prepared for another build.
 
 ### When an update stops
 
-If any step fails, the app does not guess from which call threw. It takes the
-engine's own report and the marker files in the update folder, and
-`UpdateOutcome.after` picks one of four messages:
+Every engine result has a field `flash` that says what is known about the wheel's
+memory:
+
+| `flash` | Meaning |
+| --- | --- |
+| `unchanged` | this call sent no programming command |
+| `uncertain` | a write was attempted, or the last read did not match the target |
+| `verified` | the last complete read matched the target |
+| `unknown` | the call stopped before it could tell, for example `finish` without a valid session |
+
+If any step fails, `UpdateOutcome.after` decides from this field. Only without a
+readable result do the marker files in the update folder decide:
 
 | Evidence | `UpdateOutcome` | What the app tells the user |
 | --- | --- | --- |
-| no `apply-started` | `notWritten` | nothing was written; save new backups to try again |
-| `apply-started`, but `apply` did not verify | `writeMayHaveStarted` | keep the wheel connected, follow the recovery guidance |
-| `apply` verified; `finish` reports no reset, or gave no result and there is no `restart-started` | `verifiedNotRestarted` | the new image is in flash, the wheel is still in recovery mode |
-| `apply` verified; `finish` reports the reset, or gave no result but `restart-started` exists | `verifiedRestartSent` | the reset was sent; wait for calibration |
+| `unchanged`, the tool never started, or no result and no `apply-started` | `notWritten` | nothing was written; save new backups to try again |
+| `uncertain`, or no result and `apply-started` without `applied`, or the folder is gone | `writeMayHaveStarted` | the update did not finish; the way back needs a Windows PC |
+| `verified`; `finish` reports no reset, or gave no result and there is no `restart-started` | `verifiedNotRestarted` | the new image is in flash, only the restart is missing |
+| `verified`; `finish` reports the reset, or gave no result but `restart-started` exists | `verifiedRestartSent` | the reset was sent, but not confirmed |
 
-In both "verified" cases the screen offers **Check the wheel**. It runs `status`
-and marks the update finished only when the wheel reports product `0xb677` with
-the target version. Anything else keeps the user on that screen with
-instructions. The app never offers to write again from these states.
+In both "verified" cases the screen offers **Check the Wheel**. It runs `status` and
+accepts product `0xb677` with the target version. It also accepts `0xb65d`, which is
+how a wheel starts when it was plugged into a Mac again: that is the normal firmware,
+it just does not report its version, and the complete flash was compared before.
+A wheel in recovery mode whose version is gone leads to the screen for an update that did
+not finish. Anything else keeps the user on this screen. The app never offers to write
+again from these states.
+
+At the next start the app looks for the update folder whose `apply-started` is newest.
+If that update never finished, it says so and links to the matching help page.
 
 Where in the code:
 
 - [Native/t150_engine.c](../Native/t150_engine.c): `prepare_operation`, `apply_operation`, `finish_operation`
 - [Native/policy.inc](../Native/policy.inc): profile table, `construct_target`, `load_session`, manifest
-- [Sources/T150Core/UpdateOutcome.swift](../Sources/T150Core/UpdateOutcome.swift): the four outcomes
-- `UpdateModel.prepareBackup`, `UpdateModel.update` and `UpdateModel.readStatus`
+- [Sources/T150Core/UpdateOutcome.swift](../Sources/T150Core/UpdateOutcome.swift): the four outcomes, the markers, unfinished updates
+- [Sources/T150Core/UpdateProgress.swift](../Sources/T150Core/UpdateProgress.swift): the phase, read from the engine's log
+- `UpdateModel.saveBackups`, `UpdateModel.update` and `UpdateModel.checkWheel`
 
 ## What goes over USB
 
@@ -262,7 +295,12 @@ one interrupt IN and one bulk OUT endpoint. Only then does any other request go
 out. A flash read (steps 3 and 4) is complete only when each of the 2048 blocks of
 32 bytes has arrived exactly once, or repeated with the same bytes, within 10
 seconds. The engine reads the flash this way twice in `prepare`, twice in `apply`
-(before writing and for the readback) and once in `finish`.
+(before writing and for the readback) and once in `finish`. The readback and the read
+in `finish` are repeated once if the transfer itself failed. A complete read with
+other bytes is a contradiction and is never repeated.
+
+An application version of `0xffff` or `0` means that the last page is erased, so an
+earlier write broke off. The engine refuses such a wheel (`application_incomplete`).
 
 Programming (steps 5 to 8) runs once per run of changed pages from `make_runs`.
 The write-disable in step 8 is sent after every run, even when the setup or the
@@ -299,14 +337,14 @@ stateDiagram-v2
 ```
 
 `CheckWheel` is not a file. It is the app screen from
-[When an update stops](#when-an-update-stops), where **Check the wheel** reads the
+[When an update stops](#when-an-update-stops), where **Check the Wheel** reads the
 wheel's status instead of touching the folder again.
 
 There is no way back to an earlier state in the same folder. `apply` refuses a
 folder that already has `apply-started`, and `finish` refuses one with
 `restart-started`, so a failed or uncertain write is never retried
 automatically. A new attempt needs new backups in a new folder, which the app
-creates on every "Save backups". Stopping before `apply-started` is safe: no
+creates on every **Save Backups**. Stopping before `apply-started` is safe: no
 programming command was sent.
 
 ## Where data lives
@@ -317,6 +355,7 @@ folders with mode `0700` and files with mode `0600`.
 | Path | Written by | Holds |
 | --- | --- | --- |
 | `gui.lock` | app | single instance lock |
+| `dismissed-Update-<uuid>` | app | empty; this update is not shown as unfinished any more |
 | `Sessions/<uuid>/` | app | one folder per chosen installer |
 | `Sessions/<uuid>/imported-decoded.tmf` | `InstallerImporter` | decoded official firmware |
 | `Sessions/<uuid>/import-receipt.json` | `InstallerImporter` | profile, hashes, time |
@@ -329,9 +368,11 @@ folders with mode `0700` and files with mode `0600`.
 | `Update-<uuid>/readback.bin`, markers | engine | post write read and the state files above |
 | `Update-<uuid>/*.log`, `*-result.json` | engine, app | per operation logs and results |
 
-The app's "Show Saved Sessions" menu item opens the `Sessions` folder. Nothing
+**Show All Backups** in the Help menu opens the `Sessions` folder. Nothing
 is deleted automatically after an update, so the backups stay available for
-recovery.
+recovery. The only thing the app ever removes from a session is the temporary `Import`
+folder: after the import, or at the next start if the app was killed during it
+([LeftoverImports.swift](../Sources/T150Core/LeftoverImports.swift)).
 
 ## Build and release
 
@@ -339,7 +380,7 @@ How the app bundle is made. CI runs the same script.
 
 ```mermaid
 flowchart LR
-  icon["make_icon.sh"] -.->|AppIcon.icns| pkg
+  icon["make_icon.sh"] -.->|"AppIcon.icns (committed)"| pkg
   pkg["package_app.sh"] --> un["build_unshield.sh"]
   pkg --> nat["Native/build.sh"]
   pkg --> swift["swift build -c release"]
@@ -358,7 +399,8 @@ a wheel. `build_unshield.sh` downloads a hash pinned Unshield source and builds
 it without OpenSSL. The bundle is assembled in a staging folder, signed inside
 out, and checked by `audit_bundle.sh`, which also runs the engine's offline
 `self-test`. Only then does it replace `dist/T150 Firmware Updater.app` and
-write the zip. The icon is generated separately and committed.
+write the zip. `T150SourceRevision` in the Info.plist names the commit the bundle was
+built from, with `-modified` if the checkout had changes. The icon is generated separately and committed.
 
 On GitHub, `ci.yml` runs `package_app.sh` on a macOS runner for Dependabot pull
 requests or by manual start, and `security.yml` runs CodeQL on Swift and C.
@@ -376,17 +418,21 @@ In the order a newcomer would read it.
 | Path | Responsibility |
 | --- | --- |
 | [Sources/T150Updater/App/T150UpdaterApp.swift](../Sources/T150Updater/App/T150UpdaterApp.swift) | app entry, menu, quit and close guards |
-| [Sources/T150Updater/Models/EngineResult.swift](../Sources/T150Updater/Models/EngineResult.swift) | engine result JSON, `UpdateStage` |
-| [Sources/T150Updater/Services/UpdateModel.swift](../Sources/T150Updater/Services/UpdateModel.swift) | the whole update flow |
+| [Sources/T150Updater/Models/UpdateState.swift](../Sources/T150Updater/Models/UpdateState.swift) | steps, endings, and the words for every refusal |
+| [Sources/T150Updater/Models/EngineResult.swift](../Sources/T150Updater/Models/EngineResult.swift) | engine result JSON |
+| [Sources/T150Updater/Services/UpdateModel.swift](../Sources/T150Updater/Services/UpdateModel.swift) | the whole update flow and its gates |
+| [Sources/T150Updater/Services/UpdateServices.swift](../Sources/T150Updater/Services/UpdateServices.swift) | what the flow needs from outside, replaceable in tests |
 | [Sources/T150Updater/Services/EngineClient.swift](../Sources/T150Updater/Services/EngineClient.swift) | running bundled tools |
 | [Sources/T150Updater/Services/PowerState.swift](../Sources/T150Updater/Services/PowerState.swift) | AC power check |
-| [Sources/T150Updater/Views/](../Sources/T150Updater/Views/) | SwiftUI screens: steps, installer, recovery, help |
+| [Sources/T150Updater/Views/](../Sources/T150Updater/Views/) | `ContentView` (window, footer, titles), one file per group of screens, `StatusPanel` and `SectorRing` (left panel), `Theme` (colours and type) |
 | [Sources/T150Core/FirmwareProfile.swift](../Sources/T150Core/FirmwareProfile.swift) | pinned installer and firmware, build catalog, errors |
 | [Sources/T150Core/InstallerImporter.swift](../Sources/T150Core/InstallerImporter.swift) | installer to decoded firmware |
+| [Sources/T150Core/LeftoverImports.swift](../Sources/T150Core/LeftoverImports.swift) | what an interrupted import left behind, and the rule for removing it |
 | [Sources/T150Core/BinaryReader.swift](../Sources/T150Core/BinaryReader.swift) | PE overlay and cabinet reader |
 | [Sources/T150Core/FirmwareDecoder.swift](../Sources/T150Core/FirmwareDecoder.swift) | TMF decoding |
 | [Sources/T150Core/ChildProcess.swift](../Sources/T150Core/ChildProcess.swift), [PrivateFiles.swift](../Sources/T150Core/PrivateFiles.swift) | child processes, private files, locks |
 | [Sources/T150Core/UpdateOutcome.swift](../Sources/T150Core/UpdateOutcome.swift) | which message the app shows after a stopped update |
+| [Sources/T150Core/WheelCheck.swift](../Sources/T150Core/WheelCheck.swift), [UpdateProgress.swift](../Sources/T150Core/UpdateProgress.swift) | meaning of a wheel check, phase of a running update |
 | [Native/t150_engine.c](../Native/t150_engine.c) | engine entry and the four operations |
 | [Native/policy.inc](../Native/policy.inc) | target profiles, patch tables, image checks |
 | [Native/transport.inc](../Native/transport.inc), [Native/device.inc](../Native/device.inc) | USB reads, writes and restart |

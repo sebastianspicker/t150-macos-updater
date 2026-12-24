@@ -8,7 +8,7 @@ var targets: [Target] = [
 ]
 // The test suite is kept out of the public repository; include it only when present.
 if FileManager.default.fileExists(atPath: Context.packageDirectory + "/Tests/T150CoreTests") {
-    targets.append(.testTarget(name: "T150CoreTests", dependencies: ["T150Core"]))
+    targets.append(.testTarget(name: "T150CoreTests", dependencies: ["T150Core", "T150Updater"]))
 }
 
 let package = Package(

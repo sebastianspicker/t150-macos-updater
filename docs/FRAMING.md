@@ -19,7 +19,7 @@ Copy-paste text for issues, READMEs and chat openers.
 > official image plus a reviewed, hash-pinned patch table, installed through the V5 bootloader on the
 > owner's wheel, and verified by reading the complete flash back. The bootloader and console
 > authentication are never changed. Current status: the PS5 stutter fix removed the stutter on one
-> tester's T150 over several ACC races; the other builds are kept for testing. See
+> tester's T150 over several ACC races, without measurements; the other builds are kept for testing. See
 > [`SCOPE.md`](SCOPE.md).
 
 ## What it is / is not
@@ -48,10 +48,10 @@ authentication exchange are never changed. The official V35 build is Thrustmaste
 
 **Can it brick the wheel?**
 A bad flash can leave the application unusable. The V5 bootloader is never changed, so manual bootloader
-entry (L3 + R3) and either the app's official-V35 revert or Thrustmaster's official Windows updater remain
-available. The app reads the complete flash twice before writing, writes only differing application
-sectors, verifies the full image, and keeps the two backups. Every deployment step records the image hash
-and the way back before it writes anything.
+entry (L3 + R3) and Thrustmaster's official Windows updater remain available. The app's own way back to
+official V35 works only from a completely written build. The app reads the complete flash twice before writing, writes only differing application
+sectors, verifies the full image, and keeps the two backups. Every update records the image hashes before it
+writes anything.
 
 **Why the T300 RS and T248?**
 They are Thrustmaster's other PlayStation-licensed wheels. All three present the same USB identity and HID

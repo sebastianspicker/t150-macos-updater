@@ -10,13 +10,14 @@ public enum InstallerImporter {
     /// No USB code exists in this import path. Unknown packages stop before
     /// extraction; the only child process is the bundled native cabinet reader.
     public static func inspect(installer: URL, session: URL, unshield: URL) throws -> ImportedFirmware {
+        // A refused file leaves nothing behind: the session folder is created after this.
+        let installerData = try PrivateFiles.readRegular(installer, maximum: 128 * 1024 * 1024)
+        let profile = try FirmwareProfile.identify(installerData, name: installer.lastPathComponent)
         try PrivateFiles.createDirectory(session)
         let attributes = try FileManager.default.attributesOfFileSystem(forPath: session.path)
         guard let free = attributes[.systemFreeSize] as? NSNumber, free.uint64Value > 512 * 1024 * 1024 else {
             throw UpdaterError.invalid("At least 512 MB of free disk space is needed to inspect the package and preserve backups.")
         }
-        let installerData = try PrivateFiles.readRegular(installer, maximum: 128 * 1024 * 1024)
-        let profile = try FirmwareProfile.identify(installerData)
         let cabinets = try InstallerContainer.cabinets(from: installerData)
         let work = session.appendingPathComponent("Import", isDirectory: true)
         // Exclusive creation: an existing Import folder is never adopted (and so never removed below).
@@ -33,9 +34,12 @@ public enum InstallerImporter {
         let code = try ChildProcess.run(executable: unshield,
             arguments: ["-d", payload.path, "x", work.appendingPathComponent("data1.cab").path],
             log: session.appendingPathComponent("import.log"), timeout: 120)
-        guard code == 0 else { throw UpdaterError.process("The firmware cabinet could not be extracted. The wheel has not been changed. See the private session log.") }
-        let wrapped = try PrivateFiles.readRegular(payload.appendingPathComponent(profile.firmwareMember), maximum: 57_472)
-        let driver = try PrivateFiles.readRegular(payload.appendingPathComponent(profile.driverMember), maximum: 383_008)
+        guard code == 0 else { throw UpdaterError.process("The installer could not be unpacked. The wheel has not been touched. The file import.log in the session folder has the details.") }
+        let wrapped: Data, driver: Data
+        do {
+            wrapped = try PrivateFiles.readRegular(payload.appendingPathComponent(profile.firmwareMember), maximum: 57_472)
+            driver = try PrivateFiles.readRegular(payload.appendingPathComponent(profile.driverMember), maximum: 383_008)
+        } catch { throw UpdaterError.process("The installer was not unpacked completely. Check that enough disk space is free and choose it again. The wheel has not been touched.") }
         let decoded = try FirmwareDecoder.decode(wrapped: wrapped, driver: driver, profile: profile)
         let decodedFile = session.appendingPathComponent("imported-decoded.tmf")
         try PrivateFiles.writeNew(decoded, to: decodedFile)

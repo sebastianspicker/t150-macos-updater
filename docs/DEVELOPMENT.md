@@ -60,10 +60,25 @@ the profile from the session manifest (schema 2).
 | 6 | `t150-v35-sibrec-feat-raw-boot5` | 384 | `e934f1e6…2005` |
 
 What each build changes is described in [FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md).
-Each Swift `FirmwareTarget` also has a short `name`, a `tagline` and a `role`
-for the build picker: `official`, `modified`, `recommendedFix` (exactly one) or
-`extra` (shown collapsed). Slots 2 to 6 set `requiresDoubleOptIn: true`, which
+Each Swift `FirmwareTarget` also has a short `name`, a `tagline`, a `tested` line that
+says where it has run, and a `role` for the build picker: `official`, `modified`,
+`recommendedFix` (exactly one) or `extra` (shown collapsed). Slots 2 to 6 set `requiresDoubleOptIn: true`, which
 the GUI turns into a second acknowledgement.
+
+To add a build:
+
+1. Add the new profile name and a C prefix to `PROFILES` in `script/fixes_profile.py`.
+   Check the patch manifest with that script and paste the printed array and hash into
+   `Native/policy.inc`.
+2. Add a row to `profiles`, raise `PROFILE_SLOTS` and `BASELINE_MAX`, and add the new
+   hash to `same_version_baselines` of every other V35 row. The `self-test` refuses an
+   incomplete list.
+3. Add the `FirmwareTarget` with the same identifier and hash, an honest `tested` line,
+   and `requiresDoubleOptIn` if it changes how the wheel talks to a console.
+4. Add it to the tables here and in [FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md), and to the
+   issue templates.
+
+Never change an existing build. A wheel that holds it could no longer be recognized.
 
 The patch tables were generated and checked against stock V35 with
 `script/fixes_profile.py MANIFEST STOCK --profile NAME [--array-only]`. The patch
@@ -79,9 +94,8 @@ the added code, a tampered footer and partial patch sets.
 On an Apple Silicon Mac with Swift 6 or newer and CMake 3.21 or newer:
 
 ```sh
-./script/package_app.sh
-./script/audit_bundle.sh
-./script/build_and_run.sh --verify
+./script/package_app.sh               # build and audit
+./script/build_and_run.sh --verify    # the same, then open the app
 ```
 
 `package_app.sh` builds Unshield, the engine and the app and then runs the bundle
@@ -102,22 +116,38 @@ links only macOS system libraries. Homebrew's `unshield` is not used, because it
 may target a newer macOS. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 The native build and the Swift package both target macOS 14. `audit_bundle.sh`
-checks each executable's deployment target and library dependencies, the
-required bundle paths, the plist, the ad-hoc signatures, that no proprietary file
-types or developer paths are included, and the bundled tools' offline
-self-tests. Packaging strips debug symbols before signing. The deployment target
+checks each executable's deployment target, architecture and library dependencies,
+the exact list of files, the plist, the ad-hoc signatures, that no path of the
+developer's machine is included, and the bundled tools' offline self-tests. A new file
+in the bundle has to be added to that list. Packaging strips debug symbols before signing. The deployment target
 check does not replace running the app on each macOS version.
 
 `script/build_and_run.sh` packages and opens the app. It refuses to rebuild while the updater is
 running and never kills an update. Other modes: `--debug`, `--logs`,
 `--verify`.
 
-## App icon
+## Design
 
-`script/make_icon.sh` compiles `script/make_icon.swift`, which draws the icon with
-Core Graphics and writes `Resources/AppIcon.icns` and `Resources/AppIcon.png`.
-Packaging copies the `.icns` into the bundle, and the bundle audit checks that it
-is there. Run the script again after changing the drawing code.
+The interface has one task per screen. The button for it is always in the footer, and
+the panel on the left shows only what the app has checked. Rules for changes:
+
+- Colours and type sizes come from `Theme.swift`. Green, orange and red stand only for
+  states, never for decoration, and never without a symbol or words. Text keeps a
+  contrast of at least 4.5:1 in light and dark.
+- A screen after a problem says what is known about the wheel's memory, what has to stay
+  connected, and one next step. Nothing may suggest unplugging while a tool may be
+  working on the wheel.
+- Every build shows where it has been tested without a click.
+
+The mark is a steering wheel whose rim has 16 blocks, one for each 4 KiB block of the
+wheel's memory. The two at 12 o'clock hold the bootloader. The same ring shows the
+progress in the app (`SectorRing.swift`).
+
+`script/make_icon.sh` compiles `script/make_icon.swift`, which draws the icon and the
+README header and writes them to `Resources/`. At 32 and 16 pixels the icon has its own
+simpler drawing. Packaging copies the `.icns` into the bundle. Run the script again after
+changing the drawing code. The screenshots in `Resources/` show the real screens, driven
+by a scripted engine.
 
 ## Bundle
 
@@ -132,8 +162,8 @@ T150 Firmware Updater.app/Contents/
 ```
 
 Packaging builds and checks the new bundle in a staging folder before it replaces
-the local app. The previous app is kept as
-`dist/T150 Firmware Updater.previous.app`. Packaging never kills a running
+the local app. The app from the run before is kept as
+`dist/T150 Firmware Updater.previous.app`, so two runs in a row replace an older copy. Packaging never kills a running
 updater, so quit it normally first. Session data lives outside the bundle.
 
 `ditto` creates the zip. Signing is ad-hoc, nested executables first. There is no
@@ -146,7 +176,7 @@ Only the package, the native engine, scripts, resources and public
 documentation belong in Git. `.gitignore` treats every top-level path as
 private unless it is on the allowlist. It excludes the private `delivery`,
 `evidence`, `src` and `tools` folders, build output, Windows executables and
-drivers, firmware, cabinets, raw captures and logs. Check the index before
+drivers, firmware, cabinets, USB captures, session files and logs. Check the index before
 publishing:
 
 ```sh

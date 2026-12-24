@@ -49,11 +49,3 @@ body:
     attributes:
       label: Force feedback, pedals and buttons
       description: Did everything work as before? Anything that felt different?
-  - type: dropdown
-    id: record
-    attributes:
-      label: Recorder record
-      description: The sibling mimic builds can save a record of what the console sends (flip the PS/PC switch to PC while the game runs). The tool to read it is not published yet; say if you saved one and we'll follow up.
-      options:
-        - Not saved
-        - Saved, I can share it

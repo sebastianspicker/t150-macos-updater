@@ -5,13 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. Please do **not** attach `backup-a.bin`, `backup-b.bin`, `readback.bin`
-        or the installer: they contain Thrustmaster's firmware. Logs and screenshots are fine.
+        Thanks for reporting. Please do **not** attach the session folder, any `.bin` or `.tmf` file, or the
+        installer: they contain Thrustmaster's firmware. Screenshots are fine. From the logs, copy only the
+        lines around the problem.
   - type: input
     id: app-version
     attributes:
       label: App version
-      description: Shown in the app's About window, for example 0.6.0 (7).
+      description: Shown in the app's About window, for example 0.7.0 (8).
     validations:
       required: true
   - type: input
@@ -40,12 +41,13 @@ body:
     attributes:
       label: Step where it happened
       options:
-        - Choosing the installer
-        - Connecting the wheel / recovery mode
-        - Saving backups
-        - Review
-        - Update and verify
-        - Restart / finished
+        - 1 Choosing the installer
+        - 2 Choosing the firmware
+        - 3 Recovery mode
+        - 4 Saving backups
+        - 5 Review
+        - 6 Installing
+        - Result screen
         - After the update, while using the wheel
     validations:
       required: true
@@ -65,5 +67,8 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Operation logs from the session folder (Help > Show Saved Sessions). No .bin files.
+      description: >-
+        Lines from the .log files in the session folder (Help > Show All Backups). Remove lines with
+        "frame_hex" (they hold firmware bytes) and your user name from file paths. "Technical details" in
+        the app shows the most important line.
       render: text

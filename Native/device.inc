@@ -20,6 +20,7 @@ static io_service_t discover(void) {
     uint64_t registry=0;
     if (IORegistryEntryGetRegistryEntryID(target,&registry) || !registry ||
         (bound_registry && registry!=bound_registry)) {state_name="unsupported";IOObjectRelease(target);return IO_OBJECT_NULL;}
+    state_name="unsupported"; /* Until its identity has been read. */
     bound_registry=registry;status_pid=property(target,CFSTR("idProduct"));
     device_location=property(target,CFSTR("locationID"));
     return target;
@@ -102,7 +103,8 @@ static int restart_and_confirm(unsigned location, unsigned version) {
             int unread=normal_version(device);
             int good=!unread && observed_application==(int)version;
             close_device(device);
-            if (good) {state_name="normal";return 0;}
+            if (!unread) state_name="normal";
+            if (good) return 0;
             if (unread) {pump_ms(200);continue;}
             return 1;
         }

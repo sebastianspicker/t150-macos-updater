@@ -3,11 +3,52 @@
 All builds so far are local, ad-hoc signed builds. None has been notarized or
 published as a release. Build numbers are in parentheses.
 
-## 2026-12-07
+## 0.7.0 (8), 2026-12-24
 
-- Archived. The repository is no longer maintained; see ARCHIVE.md.
+### App
 
-## Unreleased
+- New interface: one task per screen with its button in a fixed footer, and a panel that
+  always shows the wheel, Mac power, the backups and the wheel's memory as a ring of 16
+  blocks. New icon.
+- Choosing the firmware is its own step and can be changed until the installation starts.
+  After the review this asks for new acknowledgements and new backups.
+- Every build says where it has been tested. "V35 + fixes" says that it ran in an emulator
+  only.
+- The app says when no wheel is connected, when several are, and when an update may still
+  be running.
+- A wheel that is reconnected after a verified update is accepted even though it does not
+  tell the Mac its version. Before, **Check the wheel** could not succeed there.
+- Separate screens for every way an update can end, each with its next steps. They say that
+  the official way back needs a Windows PC.
+- An update that did not finish is shown again at the next start.
+- Real phases during the installation. When the app cannot quit, it says why.
+- An incomplete download is recognized, and errors name a way out.
+- If the app was killed during an import, the next start removes the unpacked vendor files
+  it left behind (`Sessions/<id>/Import`, about 120 MB). Nothing else in a session is ever
+  removed.
+
+### Engine
+
+- Every result says what is known about the wheel's memory: unchanged, uncertain, verified
+  or unknown.
+- A wheel with an interrupted installation is recognized and refused instead of being
+  taken for newer firmware.
+- After a write or a backup that broke off, the engine goes on only when the wheel was
+  reconnected. What it left behind could disturb the next write.
+- A read that failed after writing is repeated once. A read that differs never is.
+- Free disk space is checked before writing. Records are forced to the disk itself.
+- The write loop, the patch tables and all pinned hashes are unchanged.
+
+### Scripts and documentation
+
+- The bundle audit checks an exact file list and the architecture. The bundle names its
+  source revision. Downloads are cached only after their hash was checked.
+- CodeQL 4.39.5; its two steps are updated together.
+- User guide rewritten for the new steps. Corrected: when the app can go back to official
+  firmware ([SCOPE.md](docs/SCOPE.md), [FRAMING.md](docs/FRAMING.md)), what D11 changes, what
+  the recorder answers, known gaps of D7, and which versions ran on a real wheel.
+
+### Already there when the repository was archived
 
 - Document the project scope, legal basis and deployment boundary in
   [docs/SCOPE.md](docs/SCOPE.md) and [docs/FRAMING.md](docs/FRAMING.md); align the README, security, contributing, development,
@@ -36,6 +77,10 @@ published as a release. Build numbers are in parentheses.
 - ARCHITECTURE.md: add the USB message sequence, the four messages after a stopped
   update, the third normal-mode product id (`0xb65d`) and the missing session
   files; fix the `finish` step numbers.
+
+## 2026-12-07
+
+- Archived. The repository is no longer maintained; see ARCHIVE.md.
 
 ## 0.6.0 (7), 2026-10-18
 

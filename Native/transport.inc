@@ -37,6 +37,7 @@ typedef struct {
     unsigned stale_partial_frames;
     const unsigned char *expected_partial_image;
     int error, pending, stopping;
+    int contradicted; /* The wheel sent data that disagrees, as opposed to a read that failed. */
     IOUSBInterfaceInterface300 **interface;
     UInt8 input_pipe;
 } Reader;
@@ -52,7 +53,7 @@ static int valid_partial(const unsigned char *data, size_t size, const unsigned 
 
 static int accept_packet(Reader *reader, const unsigned char *data, size_t size) {
     if (size && data[0] == 4 && reader->expected_partial_image) {
-        if (!valid_partial(data, size, reader->expected_partial_image)) return 1;
+        if (!valid_partial(data, size, reader->expected_partial_image)) { reader->contradicted = 1; return 1; }
         ++reader->stale_partial_frames;
         return 0; /* Never counts toward full tag-3 coverage. */
     }
@@ -69,7 +70,7 @@ static int accept_packet(Reader *reader, const unsigned char *data, size_t size)
     if (size == 36) ++reader->padded_frames;
     unsigned block = address / BLOCK_SIZE;
     if (reader->seen[block]) {
-        if (memcmp(reader->image + address, data + 3, BLOCK_SIZE)) return 1;
+        if (memcmp(reader->image + address, data + 3, BLOCK_SIZE)) { reader->contradicted = 1; return 1; }
         ++reader->duplicates;
         return 0;
     }
@@ -307,7 +308,8 @@ static void close_session(ProgramSession *session) {
     if (session->device) (*session->device)->Release(session->device);
 }
 
-/* Reads the complete flash through the bootloader's 40/47 read stream. */
+/* Reads the complete flash through the bootloader's 40/47 read stream. Returns 0, 1 when
+ * the read failed, or 2 when what was read contradicts itself or the expected image. */
 static int capture_image(unsigned char output[IMAGE_SIZE], int application_version,
                          const unsigned char *expected_partial_image) {
     Reader *reader = calloc(1, sizeof(*reader));
@@ -315,6 +317,8 @@ static int capture_image(unsigned char output[IMAGE_SIZE], int application_versi
     reader->expected_partial_image = expected_partial_image;
     ProgramSession session = {0};
     int status = 1;
+    /* Only what this read hears from the wheel may count as a contradiction. */
+    observed_application = observed_bootloader = -1;
     if (open_bootloader(&session, application_version)) goto cleanup;
     reader->interface = session.interface; reader->input_pipe = session.input;
     /* Arm the interrupt IN transfer BEFORE starting the read stream. */
@@ -350,6 +354,8 @@ cleanup:
     }
     close_session(&session); /* The reader owns its read, so session.read_pending stays 0. */
     if (reader->pending) { transport_quarantined = 1; status = 1; }
+    if (status && (reader->contradicted || (observed_application >= 0 && application_version >= 0 &&
+        observed_application != application_version))) status = 2;
     /* Keep callback storage alive if the host did not deliver abort completion.
      * This process exits immediately afterward, so no dangling callback target. */
     if (!reader->pending) free(reader);

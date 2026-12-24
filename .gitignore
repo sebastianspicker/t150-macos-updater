@@ -49,6 +49,19 @@
 *.bin
 *.log
 *.asm
+*.dll
+*.hex
+*.image
+*.pcap
+*.pcapng
+.env
+.env.*
+
+# Files of an update session, wherever they end up.
+Update-*/
+import-receipt.json
+manifest.json
+*-result.json
 *.zip
 *.dmg
 .DS_Store

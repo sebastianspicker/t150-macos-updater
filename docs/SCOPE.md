@@ -59,8 +59,7 @@ people's hardware, and it does not redistribute firmware, installers or modified
   wheel was used with that owner's explicit consent.
 - A modified image can affect warranty and vendor support; that is the owner's decision.
 - Community interoperability work on game controllers is established practice, for example the Linux
-  `hid-thrustmaster` driver and the `t150_driver` project cited in these notes. This project stays within
-  that practice.
+  `hid-thrustmaster` driver. This project stays within that practice.
 
 ## Risk and recovery
 
@@ -68,12 +67,12 @@ Every deployment step names:
 
 - the exact image or artifact hash,
 - the profile and the model/application/bootloader it targets,
-- the recovery path (stock V35 through the V5 bootloader, Thrustmaster's official Windows updater, or the
-  app's official-V35 revert).
+- the recovery path: from a completely written build, the app's official V35; after an interrupted write,
+  only Thrustmaster's official Windows updater through the V5 bootloader.
 
 A flash that fails is not a reason to skip the step; it is a reason to write the recovery path down first.
 The V5 bootloader is never changed, so manual bootloader entry remains available even if the application
-misbehaves. The stock V35 image and the two backups are the way back.
+misbehaves. The two backups document what the wheel held before; the app cannot write them back.
 
 ## How to describe the project
 

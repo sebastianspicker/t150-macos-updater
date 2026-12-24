@@ -20,18 +20,19 @@ games. See [docs/SCOPE.md](docs/SCOPE.md).
 
 Every write procedure must name its class and its revert or recovery path.
 
-## Reporting a safety problem
+## What counts as a safety problem
 
-Please report anything that could make the app:
+Anything that could make the app:
 
 - write an image that is not one of its pinned builds
 - write to the bootloader area (the first 8 KiB)
 - run code from the selected installer, or a tool from outside the app bundle
-- read or write files outside its own support folder and session folders
+- read or write files outside its own support folder and session folders, except to read
+  the installer you chose and to use the engine's lock file in `/private/tmp`
 
-Report privately through GitHub's **Report a vulnerability** button on the Security tab
-of this repository. Please don't open a public issue for these. Include the app version,
-macOS version and the steps to reproduce.
+Since the archive no report is handled here. In a maintained fork, report such a problem
+privately and not in a public issue. Include the app version, macOS version and the steps
+to reproduce.
 
 A firmware update can also fail for reasons that are not security issues, for example a
-USB cable or power loss. Use a normal bug report for those.
+USB cable or power loss.

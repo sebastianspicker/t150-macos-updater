@@ -84,6 +84,11 @@ def main():
     digest = hashlib.sha256(image).hexdigest()
     if digest != manifest["image_sha256"]:
         fail(f"rebuilt image sha256 {digest} != manifest {manifest['image_sha256']}")
+    if manifest.get("source_sha256", STOCK_SHA) != STOCK_SHA:
+        fail("source_sha256 in the manifest is not the pinned stock V35 image")
+    footer = struct.unpack_from("<I", image, FOOTER_OFFSET)[0]
+    if "footer_checksum" in manifest and int(str(manifest["footer_checksum"]), 0) != footer:
+        fail(f"footer_checksum in the manifest is not the rebuilt 0x{footer:08x}")
     if image[:APP_START] != stock[:APP_START] or not image_valid(image, 35):
         fail("rebuilt image fails the engine's bootloader, footer or vector checks")
 

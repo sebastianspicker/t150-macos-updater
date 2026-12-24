@@ -6,176 +6,184 @@ redistribute it. Scope and legal basis: [SCOPE.md](SCOPE.md).
 
 ## Before you start
 
-- Use a Mac on AC power and keep it awake with the lid open.
-- Connect the wheel directly to the Mac if you can. Hubs add another thing that
-  can fail. The first successful update went through hubs, but that says nothing
-  about your hub or cable.
-- Disconnect other racing wheels and other Thrustmaster devices with their own
-  USB plug. Quit games, controller tools, Windows VMs and other updaters.
-- Set the T150 switch to **PS3 before connecting USB**, as the
-  [official support instructions](https://support.thrustmaster.com/en/product/t150ffb-en/)
-  say.
-- Mount the wheel securely and keep its full rotation clear. It may turn on its
-  own while it calibrates after the restart.
+You need the wheel with its power supply, its USB cable, and a Mac with Apple
+Silicon on its charger. Keep the lid open.
 
-Download the installer from the **Drivers** section of the official support page
-and select it in the app. The app checks the whole file, not the name: a changed
-file, a different release or a newer installer is refused. Don't use firmware from
-other download sites. The app never runs the Windows installer.
+**Know where you could borrow a Windows PC.** If power or USB fails while the app
+is writing, the wheel can be left with incomplete firmware. This app cannot repair
+that. The official way back is Thrustmaster's updater, and it needs Windows. Nobody
+has tested that way after a real power cut yet.
 
-## Recovery mode
+- Connect the wheel directly to the Mac if you can. If you need a hub, use one with
+  its own power supply.
+- Disconnect other racing wheels and other Thrustmaster devices with their own USB
+  plug. Quit games, controller tools, Windows VMs and other updaters.
+- Mount the wheel firmly and keep its full rotation clear. It turns by itself after
+  the restart.
 
-The app reads and writes the wheel through the T150's bootloader, which Thrustmaster
-calls recovery mode. To enter it, follow the
-[official bootloader procedure](https://ts.thrustmaster.com/download/accessories/Manuals/T150/T150_Bootloader_Method.pdf):
+## Step by step
 
-1. Keep wheel power connected and unplug only the USB cable.
-2. Hold **L3 and R3** on the base and reconnect USB while holding both.
-3. Release them once the Mac sees the device.
+The panel on the left always shows what the app knows about the wheel, the Mac's
+power and your backups. The ring is the wheel's memory in 16 blocks. The two solid
+blocks at the top start the wheel and are never written.
 
-In recovery mode the MODE light may be off and the wheel does not calibrate. That
-is expected.
+### 1. Choose the installer
 
-The app tells recovery mode apart from the normal wheel. If it reports an
-unsupported bootloader, more than one device, or a missing interface, stop and
-keep the error message. Don't try to get around the check by renaming files.
+Download `2026_TTRS_2.exe` with **Download…**, or from the **Drivers** section of the
+[official support page](https://support.thrustmaster.com/en/product/t150ffb-en/).
+It is a Windows program, but you never run it. Then press **Choose Installer…**.
 
-## Backup, review, update, verify
+The app checks the whole file, not its name. A changed file, an incomplete download
+or a different release is refused. Don't use firmware from other download sites.
 
-The app walks you through each step:
+### 2. Choose the firmware
 
-1. **Choose the installer.** The app checks it and extracts only the T150
-   firmware.
-2. **Check the wheel.** It reads the wheel's identity and firmware version.
-3. **Save two backups.** It reads the complete flash twice and continues only if
-   both reads match.
-4. **Review.** It shows the installed and new firmware, the image kind, and how
-   much data will be written.
-5. **Update.** It reads the flash a third time to make sure nothing changed,
-   writes only the 4 KiB sectors that differ, then reads everything back and
-   compares it with the expected image.
-6. **Restart.** Only after a complete match does it restart the wheel and check
-   that it reports the new version in normal mode.
+| In the app | For whom | Tested |
+| --- | --- | --- |
+| Official V35 | Everyone who wants Thrustmaster's own firmware | Installed on a real wheel |
+| PS5 stutter fix | Stutter in Assetto Corsa Competizione on the PS5 | One tester's wheel, several races |
+| V35 + fixes | Official V35 with six defects repaired | In an emulator only |
+| Four more test builds | Not needed for the PS5 fix | See [FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md) |
 
-During steps 5 and 6, keep USB and power connected. Don't close the app, let the
-Mac sleep, switch USB modes, or start another updater. The restart happens
-automatically once verification succeeds, so clear the wheel's rotation before you
-start. Afterwards, check that calibration and the MODE light look normal.
+Everything except Official V35 is modified firmware. The app asks you to confirm
+that you know this, and asks a second time for the experimental builds, which
+change how the wheel talks to a console.
 
-If the update stops before anything was written (for example because the wheel was
-reconnected or the Mac lost AC power), the app says so and asks for new backups.
-Each attempt gets its own folder in the session.
+You can go back and choose another build until the installation starts. If backups
+were already saved, the app keeps them on disk but asks for new ones.
 
-If the new firmware was written and verified but the app could not confirm the
-restart, it says whether the restart was sent. Reconnect USB without holding
-L3 + R3, let the wheel calibrate, then press **Check the wheel**. The update is
-complete when the wheel reports the new version in normal mode. Don't start another
-update.
+### 3. Put the wheel into recovery mode
 
-### Choosing firmware
+The app reads and writes the wheel through its recovery mode. Thrustmaster shows it
+with photos in the
+[official guide (PDF)](https://ts.thrustmaster.com/download/accessories/Manuals/T150/T150_Bootloader_Method.pdf).
 
-This version offers seven V35 builds: the official firmware, "V35 + fixes", and
-five experimental builds for the PlayStation 5. All of them are made on your Mac
-from the official image and checked against a pinned hash. None changes the
-bootloader. [FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md) explains each one.
+1. Leave the wheel's power supply connected. Set the slide switch on the base to
+   **PS3**.
+2. Unplug the wheel's USB cable from the Mac.
+3. Hold **L3** and **R3** on the base, and plug the USB cable in again while you
+   hold them.
+4. Let go, then press **Check the Wheel**.
 
-A wheel on V35 can switch between these builds in either direction. The app reads
-both backups first and only continues if the wheel holds exactly one of the seven
-builds. If the wheel already has the build you selected, the app says so and
-writes nothing. The app never installs an older version than the wheel has.
+In recovery mode the wheel does not turn and its MODE light is off. That is normal.
 
-### Saved sessions
+To leave recovery mode without installing anything, unplug USB and connect it again
+without holding L3 or R3. Do that only if no installation was started.
 
-Every session is saved privately on your Mac:
+### 4. Save two backups
 
-```text
-~/Library/Application Support/T150 Firmware Updater/Sessions/<id>/
-```
+Tick the four safety points and press **Save Backups**. The app reads the wheel's
+whole memory twice and goes on only if both copies are the same. Nothing is written.
 
-Use **Show Saved Sessions** in the Help menu, or the session button in the app, to
-open it in Finder. It contains:
+If the wheel already holds the build you chose, the app says so and stops here.
 
-- `backup-a.bin` and `backup-b.bin`: the two original flash reads
-- `manifest.json`: the update plan and device identity
-- `readback.bin`: the full read after writing, if the update got that far
-- operation logs
+### 5. Review
 
-A failed session may not have every file. Don't edit or rename files in a session,
-and don't move it into a cloud-synced folder while the app uses it.
+The app shows what is on the wheel, what will be installed and how much of the
+memory changes. **Show Backups in Finder** opens the folder with the backups.
+**Install…** asks one last time.
 
-The backups are copies of your wheel's firmware, and the logs contain device
-details. Keep them for support, but don't publish the folder or commit it to a
-repository. If someone needs a file, send only that file.
+### 6. Install
 
-## PlayStation 5 builds
+The app reads the memory once more to be sure that nothing changed, writes only
+what differs, reads everything back and compares every byte. Only then does it
+restart the wheel.
 
-If Assetto Corsa Competizione (ACC) stutters on your PS5 with a T150, choose
-**PS5 stutter fix**, marked "Recommended for PS5" in the app. Its full name is
-"V35 + sibling mimic + T300 features + recorder". On a tester's T150 it
-removed the stutter: several ACC races on the PS5 ran without it, and the wheel
-worked fully in the game. That is one owner's result on one wheel, not a
-controlled measurement. Other games and hardware revisions have not been tried.
+Leave USB, wheel power and the Mac's charger connected, and keep the lid open. You
+cannot cancel, quit or close the window while it works. If something fails, the app
+stops. It never tries a second time on its own.
 
-In short, why it works: in PlayStation mode the T150 answers some of the console's
-questions differently from Thrustmaster's other wheels. It sends 15-byte vendor
-replies where a T300 sends 64 bytes, and it rejects a feature report the T300
-answers. This build gives the T300's answers, in PlayStation mode only. The
-details, and what is still unknown, are in
-[FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md#the-acc-ps5-stutter).
+### Back to playing
 
-| Build in the app | Status on a PS5 |
-| --- | --- |
-| **PS5 stutter fix** | **Fixed the stutter** |
-| PS5 stutter patch (first attempt) | Did not change the stutter in an earlier test |
-| Sibling mimic | Not tried |
-| Sibling mimic + RAW keepalive, PS5 stutter fix + RAW keepalive | Not tried |
-
-The last four are kept for completeness and further testing. The app shows them
-under **Other experimental builds**, collapsed. You don't need them for the fix.
-
-Every experimental build needs two acknowledgements before the backup and update
-buttons unlock. The second one unlocks after the first. After the PS5 stutter fix
-is installed, the app shows the next steps.
-
-### The recorder
-
-The sibling mimic builds count what the console sends in PlayStation mode. This
-does not change anything the wheel sends. Once per power-on, when you flip the
-PS/PC switch while the wheel is running or when the console suspends USB, the
-counts are saved as a 1 KiB record in a separate EEPROM area. Your wheel settings
-are stored elsewhere and are not affected.
-
-The tool that reads the record is not published yet. If you want to help find out
-which change fixes the stutter, open an issue: a record from a normal ACC session
-on the PS5 answers that.
-
-### Going back
-
-To return to the official firmware or switch to another build, enter recovery mode
-and run the update again with that build selected.
+1. Check that the wheel turned once and its MODE light is on.
+2. Unplug it from the Mac and set the slide switch back: **PS4** for a PS4 or PS5.
+3. Connect it to your console and drive a few laps before a race that matters.
 
 ## If something goes wrong
 
-Keep the session folder and note the step where the app stopped. Writing flash is
-not atomic: a failed transfer can leave the application area partly written. The
-app stops and never repeats a write or restarts an unverified image on its own.
-A disconnected device or a full progress bar does not mean the update worked.
+The app always says what it knows about the wheel's memory. There are four cases.
 
-If the wheel stays in recovery mode, leave power and USB as they are while you
-collect the logs. The app never writes the first 8 KiB (the bootloader), but that
-cannot protect against unrelated hardware or power faults. The app has no
-downgrade or one-click restore from a backup.
+**Nothing was written.** For example, the wheel was unplugged or the Mac lost its
+charger before writing began. Follow the message and try again. The app asks for new
+backups.
 
-To recover, use Thrustmaster's bootloader procedure with its Windows updater on a
-supported Windows PC, or contact
-[Thrustmaster support](https://support.thrustmaster.com/en/product/t150ffb-en/).
-Tell them the model, what the wheel shows on USB, the step where it stopped, and
-include the logs. Don't publish backup files. Reinstalling this app cannot repair
-a wheel.
+**The update did not finish.** The wheel may hold only part of the new firmware.
+
+1. Leave USB and power connected while you read on. Do not start another update and
+   do not restart the wheel to see if it works.
+2. Keep the folder with the backups and logs. Do not rename or change anything in it.
+3. On a Windows PC, install Thrustmaster's driver package for the T150, put the wheel
+   into recovery mode there, and run Thrustmaster's Firmware Update. The
+   [official guide (PDF)](https://ts.thrustmaster.com/download/accessories/Manuals/T150/T150_Bootloader_Method.pdf)
+   shows each step.
+4. If that does not help, contact
+   [Thrustmaster support](https://support.thrustmaster.com/en/product/t150ffb-en/).
+   Tell them the model, the step where it stopped and what the wheel does now.
+
+The app never writes the first 8 KiB, the part that starts the wheel and offers
+recovery mode. That cannot protect against unrelated hardware or power faults. The
+app cannot put a backup back on the wheel, and reinstalling it does not repair a
+wheel.
+
+**Installed, but the restart is missing or was not confirmed.** The new firmware is
+on the wheel and every byte was compared. Wait until the wheel stands still. Unplug
+USB and the wheel's power supply, connect both again without holding L3 or R3, let
+the wheel turn once, and press **Check the Wheel**. A wheel that was just plugged into
+a Mac does not always tell its version. The app then says that it starts normally,
+which is enough, because the firmware was checked before. Do not start another update.
+
+**The wheel's firmware is incomplete.** An earlier installation was probably
+interrupted. The app cannot repair that. Use Thrustmaster's updater on a Windows PC.
+
+If the app or the Mac stopped during an update, the app shows that update again at the
+next start. It may still be running in the background: leave everything connected for two
+minutes before you do anything with the wheel.
+
+## Going back to the official firmware
+
+Run the update again and choose **Official V35**. You can switch between all builds in
+any direction, as long as the last installation was completed: the wheel must hold
+exactly one of the seven builds. The app never installs an older version than the wheel
+has, and it cannot repair an interrupted installation.
+
+## PlayStation 5
+
+If Assetto Corsa Competizione (ACC) stutters on your PS5 with a T150, choose **PS5
+stutter fix**. On one tester's T150 it removed the stutter: several races on the PS5
+ran without it, and the wheel worked fully in the game. That is one owner's result on
+one wheel. Nothing was measured, and other games and hardware revisions have not been
+tried. Why it probably works is explained in
+[FIRMWARE_BUILDS.md](FIRMWARE_BUILDS.md#the-acc-ps5-stutter).
+
+This build also contains a recorder that counts what the console sends. It stays on the
+wheel, and nothing reads it out unless someone asks the wheel for it over USB. You don't
+need to do anything with it.
+
+## Backups and logs
+
+Every session is saved privately on your Mac. **Show All Backups** in the Help menu
+opens the folder `Sessions`. Each attempt has its own folder in there:
+
+```text
+~/Library/Application Support/T150 Firmware Updater/Sessions/<session>/Update-<attempt>/
+```
+
+- `backup-a.bin` and `backup-b.bin`: the two copies of the wheel's memory
+- `readback.bin`: the read after writing, if the update got that far
+- `manifest.json`: the update plan and the USB identity of your wheel
+- `.log` and `-result.json` files: what each step did
+
+An attempt that failed may not have every file. Don't edit, rename or move files while
+the app uses them, and don't put the folder into a cloud-synced place.
+
+**Don't publish this folder.** The `.bin` and `.tmf` files contain Thrustmaster's
+firmware. The logs can contain firmware bytes too (lines with `frame_hex`), and the
+result files contain your user name. If someone needs a log, copy only the lines around
+the problem.
 
 ## Going back to an earlier app version
 
-`script/package_app.sh` keeps one previous build as
-`dist/T150 Firmware Updater.previous.app`. Quit the updater once no operation is
-running and swap the two apps. This only changes the Mac app, not the wheel's
-firmware. Keep your session backups separately from the app.
+`script/package_app.sh` keeps the build before the last one as
+`dist/T150 Firmware Updater.previous.app`. Each new packaging run replaces it, so copy
+it somewhere else if you want to keep it. Quit the updater and swap the two apps. This
+only changes the Mac app, not the wheel's firmware.

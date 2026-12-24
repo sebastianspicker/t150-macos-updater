@@ -2,17 +2,18 @@
 
 > **This repository is archived.** It no longer accepts issues, pull requests or security reports, and no fixes will be released. You are welcome to fork it; see [ARCHIVE.md](ARCHIVE.md).
 
-Thanks for helping. The most useful contributions right now:
+The rules below applied while the project was maintained. They are kept for forks, which
+start without the maintainer's tests and patch sources; those are not public. The most
+useful contributions were:
 
-- **Test reports from real wheels.** Use the "PS5 test report" issue template, whether the
-  PS5 stutter fix worked for you or not.
-- **Bug reports** with the step where the app stopped and its logs.
+- **Test reports from real wheels**, whether the PS5 stutter fix worked or not.
+- **Bug reports** with the step where the app stopped and the log lines around it.
 - **Fixes to the app or docs.**
 
 ## Before you start
 
-Read [docs/SCOPE.md](docs/SCOPE.md). If your change is outside it, open an issue
-first.
+Read [docs/SCOPE.md](docs/SCOPE.md). If your change is outside it, widen the
+scope there first.
 
 ## Ground rules
 
